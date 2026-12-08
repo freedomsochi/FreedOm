@@ -17,9 +17,11 @@
 - Секреты хранить только в защищённых server-side environment variables.
 
 ## Provider
-- Выбран Yandex AI Studio; общий адаптер находится в `agent/provider.ts`.
-- Используется `@ai-sdk/openai` 4.x, соответствующий AI SDK 7 в Eve `1.0.0-rc.6`.
-- Endpoint: `https://ai.api.cloud.yandex.net/v1`, Chat Completions.
-- Модель задаётся полным URI через `YANDEX_MODEL_URI`; каталог — `YANDEX_FOLDER_ID`; секрет — `YANDEX_API_KEY`.
-- Для function calling используется `provider.chat()`; Yandex документирует tool calls для Chat Completions.
-- Build и runtime health не подтверждают рабочую авторизацию. Реальный вызов и делегация ожидают установки Preview credentials.
+
+- Yandex окончательно исключён по решению владельца от 2026-12-08.
+- Общий адаптер находится в `agent/provider.ts` и использует `@ai-sdk/openai` для OpenAI-compatible Chat Completions.
+- Провайдер и модель не выбраны.
+- Конфигурация только через server-side Preview env: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`, `LLM_CONTEXT_WINDOW_TOKENS`.
+- До явной конфигурации используется `.invalid` endpoint; внешние запросы не выполняются.
+- Не считать модельную интеграцию готовой до проверки реального ответа, streaming, function calling и делегации.
+

@@ -65,44 +65,22 @@ npm run build
 npm run build:web
 ```
 
-Проверка прямого подключения к Yandex AI Studio:
-
-```bash
-npm run test:provider
-```
-
-Smoke test требует `YANDEX_API_KEY`, `YANDEX_FOLDER_ID` и опционально `YANDEX_MODEL_URI` в локальном окружении. Он проверяет прямой Chat Completions запрос, но не является тестом Eve runtime или AI SDK adapter.
-
 ## Доступ к модели
 
-Все шесть агентов используют общий адаптер `agent/provider.ts` на базе `@ai-sdk/openai` и OpenAI-совместимого Chat Completions API Yandex AI Studio.
+Провайдер не выбран. Runtime использует общий адаптер OpenAI-compatible Chat Completions, который настраивается только серверными переменными Preview:
 
-В Vercel Environment Variables для Preview нужны:
-- `YANDEX_API_KEY` — секретная часть API-ключа сервисного аккаунта.
-- `YANDEX_FOLDER_ID` — ID каталога Yandex Cloud.
-- `YANDEX_MODEL_URI` — полный URI модели, например `gpt://<folder-id>/yandexgpt-5.1`.
+- `LLM_BASE_URL` — базовый URL OpenAI-compatible API, включая версию API (например, `/v1`).
+- `LLM_API_KEY` — секретный API-ключ выбранного провайдера.
+- `LLM_MODEL_ID` — точный ID модели у выбранного провайдера.
+- `LLM_CONTEXT_WINDOW_TOKENS` — подтверждённый размер контекстного окна модели в токенах.
 
-Адаптер использует `https://ai.api.cloud.yandex.net/v1`, заголовок `Authorization: Api-Key`, передаёт Folder ID через `OpenAI-Project` и вызывает модель через `.chat()`.
-
-Не помещать API keys в GitHub, исходники, логи, чат или клиентские переменные. Не включать Production scope для этих credentials на этапе тестирования.
-
-Сервисный аккаунт имеет подтверждённую владельцем роль `ai.languageModels.user`; на скриншоте API-ключа видна область `yc.ai.languageModels.execute`. В текущей документации Yandex для базового Chat Completions запроса также указан scope `yc.ai.foundationModels.execute`, тогда как инструкция создания AI Studio API-ключа перечисляет `yc.ai.languageModels.execute` для Model Gallery. До первого реального запроса это расхождение остаётся открытым; не расширять права ключа без результата теста.
+Пока переменные не заданы, runtime использует безопасный адрес `.invalid` и не отправляет запросы внешнему провайдеру. Это позволяет собирать приложение без случайных платных вызовов. Не добавлять секреты в GitHub, исходники, чат или клиентские переменные. Не включать Production scope до отдельной проверки.
 
 ## Проверки и ограничения
 
-Статические файлы подтверждают структуру шести агентов, изоляцию их инструкций и назначенные GitHub presets. Это не подтверждает успешную работу модели, коннектора, делегации или approvals в runtime.
-
-После Preview необходимо проверить:
-1. прямой вызов YandexGPT;
-2. Eve build и Next.js build;
-3. регистрацию координатора и пяти специалистов;
-4. streaming и function calling;
-5. read-only GitHub доступ дизайнеру, motion и tester;
-6. approval-gated write программиста;
-7. вызов каждого специалиста координатором;
-8. Web Chat на desktop и mobile.
-
-Не заявлять о полноценной автономности до прохождения этих проверок.
+- Сборка приложения не подтверждает доступность выбранной модели.
+- После выбора провайдера нужно отдельно проверить авторизацию, streaming, function calling, контекстное окно и стоимость.
+- Реальный модельный вызов, делегация специалистов и браузерный сценарий остаются непроверенными.
 
 ## Безопасность
 

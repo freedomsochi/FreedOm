@@ -1,23 +1,22 @@
 import { createOpenAI } from "@ai-sdk/openai";
 
-const apiKey = process.env.YANDEX_API_KEY ?? "";
-const folderId = process.env.YANDEX_FOLDER_ID ?? "";
-const modelUri =
-  process.env.YANDEX_MODEL_URI ??
-  `gpt://${folderId}/yandexgpt-5.1`;
+// Provider-neutral OpenAI-compatible adapter. No provider is selected by default.
+// The .invalid endpoint prevents accidental paid or external calls until configured.
+const apiKey = process.env.LLM_API_KEY ?? "provider-not-configured";
+const baseURL = process.env.LLM_BASE_URL ?? "https://provider-not-configured.invalid/v1";
+const modelId = process.env.LLM_MODEL_ID ?? "provider-not-configured";
+const configuredContextWindow = Number(process.env.LLM_CONTEXT_WINDOW_TOKENS);
 
-// Yandex AI Studio exposes an OpenAI-compatible Chat Completions API.
-// Its documented OpenAI-compatible examples send the folder ID as OpenAI-Project.
-// Custom headers override the provider's default Bearer authorization scheme.
-const yandex = createOpenAI({
-  name: "yandex-ai-studio",
-  baseURL: "https://ai.api.cloud.yandex.net/v1",
-  apiKey: apiKey || "missing-yandex-api-key",
-  project: folderId,
-  headers: {
-    Authorization: apiKey ? `Api-Key ${apiKey}` : "Api-Key MISSING_YANDEX_API_KEY",
-  },
+export const llmContextWindowTokens =
+  Number.isSafeInteger(configuredContextWindow) && configuredContextWindow >= 1_024
+    ? configuredContextWindow
+    : 32_000;
+
+const provider = createOpenAI({
+  name: "freedom-llm",
+  baseURL,
+  apiKey,
 });
 
-// Use .chat() explicitly: Yandex's compatible endpoint is /v1/chat/completions.
-export const yandexModel = yandex.chat(modelUri);
+// The selected provider must expose an OpenAI-compatible Chat Completions endpoint.
+export const llmModel = provider.chat(modelId);

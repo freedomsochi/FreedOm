@@ -10,8 +10,7 @@
     "build": "eve build",
     "build:web": "next build apps/web",
     "start": "eve start",
-    "info": "eve info",
-    "test:provider": "node scripts/test-yandex-provider.mjs"
+    "info": "eve info"
   },
   "dependencies": {
     "@github-tools/eve-extension": "0.10.0",

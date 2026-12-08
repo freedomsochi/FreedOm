@@ -50,14 +50,13 @@ Mentor не переобучает веса модели. Он формируе�
 **Требуется согласование владельца:** Production deploy/alias promotion, merge в main, удаление файлов/данных, изменения Supabase schema/RLS/grants/roles, реальные бронирования и платежи, авторские факты/история, новые платные сервисы и увеличение лимитов, отключение SSO/защиты, необратимые операции.
 
 ## Модель и провайдер
-Текущий выбранный провайдер — Yandex AI Studio. Все шесть агентов используют общий адаптер `agent/provider.ts` на базе `@ai-sdk/openai` (версия 4.x, согласованная с AI SDK 7 из Eve 1.0.0-rc.6) и OpenAI-совместимого Chat Completions API.
-- Base URL: `https://ai.api.cloud.yandex.net/v1`.
-- Модель передаётся как полный URI `gpt://<folder-id>/<model>` через `YANDEX_MODEL_URI`.
-- Folder ID передаётся через `OpenAI-Project`; API key — через `Authorization: Api-Key ...`.
-- Используется Chat Completions (`provider.chat()`), поскольку Yandex документирует function calling для этого endpoint.
-- Секреты хранятся только в Vercel server-side Environment Variables: `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `YANDEX_MODEL_URI`.
 
-Совместимость на уровне API подтверждена документацией провайдера и Yandex. Рабочий модельный вызов, streaming и function calling должны быть проверены на Preview после установки пользовательских credentials. До этого runtime не считается функционально готовым.
+- Yandex окончательно исключён по решению владельца от 2026-12-08.
+- Все шесть агентов используют единый адаптер `agent/provider.ts` на базе `@ai-sdk/openai`.
+- Адаптер рассчитан на OpenAI-compatible Chat Completions API.
+- Конкретный провайдер и модель не выбраны; они задаются серверными Preview-переменными `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID` и `LLM_CONTEXT_WINDOW_TOKENS`.
+- Пока переменные не заданы, используется `.invalid` endpoint, который блокирует случайные внешние и платные вызовы.
+- Реальный вызов, streaming, function calling и делегация должны быть проверены после выбора провайдера. Сборка и health endpoint не подтверждают runtime-работу модели.
 
 ## Definition of Done
 - Все критерии приёмки выполнены или явно перечислены блокеры.

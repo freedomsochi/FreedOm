@@ -32,29 +32,22 @@ Updated: 2026-12-08
 - Mentor has no GitHub extension and is instructed to propose, not directly apply, changes to code or team knowledge.
 - The filesystem configuration is present. Actual connector authentication, tool visibility and write approval behavior have not yet been verified in a live Eve session.
 
-## Yandex AI Studio
+## Provider configuration
 
-- All six agents use the shared `agent/provider.ts` adapter and `YANDEX_MODEL_URI`.
-- Base URL: `https://ai.api.cloud.yandex.net/v1`.
-- Authorization: `Authorization: Api-Key ...`.
-- Folder ID is passed using `OpenAI-Project`.
-- Chat Completions is selected explicitly with `.chat(modelUri)`.
-- Vercel environment variables are configured for Preview only: `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `YANDEX_MODEL_URI`.
-- The owner confirmed the service account has `ai.languageModels.user`.
-- The owner's screenshot shows `yc.ai.languageModels.execute` among the API key scopes.
-- Yandex's current basic Chat Completions guide also documents `yc.ai.foundationModels.execute` for its request example, while the AI Studio key-creation guide says AI Studio-created keys receive `yc.ai.languageModels.execute` for Model Gallery text generation. Treat this documentation difference as an item to resolve with the first real API request; do not rotate or broaden the key preemptively.
-- `npm run test:provider` sends a minimal direct Chat Completions request. It checks the credentials, model URI, response shape and folder header; it does not test Eve or the AI SDK adapter itself.
-- Provider smoke test has not yet been run with the owner's secret key. Never ask the owner to paste the key into chat.
+- Решение владельца от 2026-12-08: Yandex исключён из проекта окончательно.
+- Все активные agent configs переведены на общий OpenAI-compatible адаптер.
+- Новый runtime читает только `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID` и `LLM_CONTEXT_WINDOW_TOKENS`.
+- Провайдер пока не выбран и новые credentials не настроены.
+- До настройки переменных используется адрес `.invalid`; внешние и платные запросы не выполняются.
+- Старые Yandex-инструкции и smoke test оставлены только как архивные файлы и не подключены к npm scripts или runtime.
 
-## Code-level audit — 2026-11-15
+## Code-level audit — 2026-12-08
 
-- All five specialist `agent.ts` files use the shared Yandex model and declare `modelContextWindowTokens: 32_000`.
-- Root coordinator sets `tool: false` to prevent recursive root-agent delegation; its declared specialists remain separate tools.
-- Role-specific instructions define the designer, programmer, motion, tester and mentor boundaries.
-- Programmer is designated as the only repository writer; designer, motion and tester are read-only; mentor has no GitHub write access.
-- Provider adapter now includes the `OpenAI-Project` folder header via the SDK `project` option.
-- Direct provider smoke test includes the same `OpenAI-Project` header.
-- No current-branch build or live agent run has verified the complete integration after the Yandex provider changes.
+- Все шесть агентов используют общий provider-neutral адаптер `agent/provider.ts`.
+- Адаптер требует OpenAI-compatible Chat Completions API и явные server-side переменные окружения.
+- Ни один агент не импортирует или не вызывает Yandex SDK, endpoint или credentials.
+- Контекстное окно задаётся через `LLM_CONTEXT_WINDOW_TOKENS`; до конфигурации используется консервативное значение 32 000.
+- Реальный провайдер и модель намеренно не выбраны без решения владельца.
 
 ## What is not yet verified
 
@@ -70,12 +63,12 @@ Updated: 2026-12-08
 
 ## Next steps
 
-1. In a real browser, authenticate to the Preview, send a harmless test prompt, reload, and confirm the same conversation restores and continues.
-2. Run the provider smoke test without exposing the secret key; resolve any Yandex scope error only from the actual response.
-3. Check Eve diagnostics and verify all five specialists are registered.
-4. Test a harmless coordinator delegation to each read-only specialist.
-5. Test a harmless programmer write only after confirming the approval prompt and target branch.
-6. Verify the full workflow and report actual PASS / FAIL / NOT TESTED results.
+1. Выбрать провайдера и модель, совместимые с OpenAI Chat Completions, либо отдельно спроектировать адаптер для другого API.
+2. Добавить только Preview credentials: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`, `LLM_CONTEXT_WINDOW_TOKENS`.
+3. Выполнить безопасный provider smoke test без раскрытия секрета.
+4. Проверить Eve streaming, function calling и регистрацию пяти специалистов.
+5. Проверить authenticated Web Chat, восстановление истории и работу на mobile/desktop.
+6. Проверить GitHub read/write access, approvals и Agent Runs observability.
 
 ## Safety boundary
 
