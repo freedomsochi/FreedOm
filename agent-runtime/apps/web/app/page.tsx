@@ -1,26 +1,152 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import type { ClientSessionState, SessionStreamEvent } from "eve/client";
 import { useEveAgent } from "eve/react";
 
-export default function Home() {
-  const agent = useEveAgent();
-  const [draft, setDraft] = useState("");
-  const isResuming = agent.status === "resuming";
+const STORAGE_KEY = "freedom-agent-chat:v1";
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+type SavedConversation = {
+  readonly version: 1;
+  readonly session: ClientSessionState;
+  readonly events: readonly SessionStreamEvent[];
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readSavedConversation(): { value: SavedConversation | null; warning: string | null } {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { value: null, warning: null };
+
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      !isRecord(parsed) ||
+      parsed.version !== 1 ||
+      !isRecord(parsed.session) ||
+      typeof parsed.session.sessionId !== "string" ||
+      typeof parsed.session.streamIndex !== "number" ||
+      !Array.isArray(parsed.events)
+    ) {
+      return {
+        value: null,
+        warning: "Сохранённая история имеет неизвестный формат. Старые данные не удалены.",
+      };
+    }
+
+    return { value: parsed as SavedConversation, warning: null };
+  } catch {
+    return {
+      value: null,
+      warning: "Не удалось прочитать локальную историю. Исходные данные не удалены.",
+    };
+  }
+}
+
+export default function Home() {
+  const [saved, setSaved] = useState<SavedConversation | null>(null);
+  const [loadWarning, setLoadWarning] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const result = readSavedConversation();
+    setSaved(result.value);
+    setLoadWarning(result.warning);
+    setReady(true);
+  }, []);
+
+  if (!ready) {
+    return (
+      <main className="page">
+        <p role="status">Восстанавливаем рабочую сессию FreeDom…</p>
+      </main>
+    );
+  }
+
+  return (
+    <ChatWorkspace
+      key={saved?.session.sessionId ?? "new-session"}
+      initialConversation={saved}
+      initialWarning={loadWarning}
+    />
+  );
+}
+
+function ChatWorkspace({
+  initialConversation,
+  initialWarning,
+}: {
+  readonly initialConversation: SavedConversation | null;
+  readonly initialWarning: string | null;
+}) {
+  const agent = useEveAgent({
+    initialEvents: initialConversation?.events ?? [],
+    initialSession: initialConversation?.session,
+    resume: Boolean(initialConversation),
+    onEvent(event) {
+      eventsRef.current = [...eventsRef.current, event];
+      persistConversation();
+    },
+    onSessionChange(session) {
+      if (!session) return;
+      sessionRef.current = session;
+      persistConversation();
+    },
+    onFinish(snapshot) {
+      sessionRef.current = snapshot.session;
+      eventsRef.current = [...snapshot.events];
+      persistConversation();
+    },
+    onError(error) {
+      setClientError(error.message);
+    },
+  });
+  const [draft, setDraft] = useState("");
+  const [clientError, setClientError] = useState<string | null>(null);
+  const [persistenceError, setPersistenceError] = useState<string | null>(null);
+  const sessionRef = useRef<ClientSessionState | undefined>(initialConversation?.session);
+  const eventsRef = useRef<readonly SessionStreamEvent[]>(initialConversation?.events ?? []);
+
+  const persistConversation = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          version: 1,
+          session,
+          events: eventsRef.current,
+        } satisfies SavedConversation),
+      );
+      setPersistenceError(null);
+    } catch {
+      setPersistenceError(
+        "Не удалось сохранить историю на этом устройстве. Продолжайте работу, но не закрывайте вкладку.",
+      );
+    }
+  }, []);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = draft.trim();
-    if (!message || isResuming) return;
-    setDraft("");
-    void agent.send(message);
+    if (!message || agent.status === "resuming") return;
+
+    setClientError(null);
+    try {
+      await agent.send(message);
+      setDraft("");
+    } catch (error) {
+      setClientError(
+        error instanceof Error ? error.message : "Не удалось отправить сообщение. Текст сохранён в поле ввода.",
+      );
+    }
   };
 
-  const errorText = agent.error
-    ? agent.error instanceof Error
-      ? agent.error.message
-      : "Не удалось выполнить запрос. Попробуйте ещё раз."
-    : null;
+  const errorText = agent.error?.message ?? clientError ?? persistenceError;
 
   return (
     <main className="page">
@@ -44,11 +170,11 @@ export default function Home() {
           {agent.messages.length === 0 ? (
             <div className="empty">
               <div className="empty-mark">✦</div>
-              <h2>С чего начнём?</h2>
+              <h2>{agent.status === "resuming" ? "Восстанавливаем диалог" : "С чего начнём?"}</h2>
               <p>
-                Можно отправить одно большое техническое задание на несколько
-                страниц и процессов. Команда сначала согласует план, затем приступит
-                к реализации и проверке.
+                {agent.status === "resuming"
+                  ? "Подключаемся к сохранённой сессии и загружаем историю сообщений."
+                  : "Можно отправить одно большое техническое задание на несколько страниц и процессов. Команда сначала согласует план, затем приступит к реализации и проверке."}
               </p>
             </div>
           ) : (
@@ -68,6 +194,7 @@ export default function Home() {
           )}
         </div>
 
+        {loadWarning ? <p className="error" role="status">{loadWarning}</p> : null}
         {errorText ? <p className="error" role="alert">{errorText}</p> : null}
 
         <form className="composer" onSubmit={submit}>
@@ -76,17 +203,23 @@ export default function Home() {
             onChange={(event) => setDraft(event.currentTarget.value)}
             placeholder="Опишите задачу для команды FreeDom…"
             aria-label="Текст задания"
-            disabled={isResuming}
+            disabled={agent.status === "resuming"}
           />
           <div className="composer-footer">
-            <span>{agent.status === "busy" ? "Команда работает…" : "Отправьте задачу одним сообщением"}</span>
+            <span>
+              {agent.status === "resuming"
+                ? "Восстановление сессии…"
+                : agent.status === "busy"
+                  ? "Команда работает…"
+                  : "История сохраняется на этом устройстве"}
+            </span>
             <div className="actions">
               {agent.status === "busy" ? (
                 <button className="stop" type="button" onClick={() => void agent.cancel()}>
                   Остановить
                 </button>
               ) : null}
-              <button className="send" type="submit" disabled={!draft.trim() || isResuming}>
+              <button className="send" type="submit" disabled={!draft.trim() || agent.status === "resuming"}>
                 Отправить
               </button>
             </div>
@@ -95,7 +228,8 @@ export default function Home() {
       </section>
 
       <footer className="footer">
-        Доступ только через Vercel Authentication команды проекта.
+        Сессия и история восстанавливаются в этом браузере на этом устройстве.
+        Доступ к сервису защищён Vercel Authentication.
       </footer>
     </main>
   );
