@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { ClientSessionState, SessionStreamEvent } from "eve/client";
+import type { Interaction } from "eve/events";
+import type { EveMessagePart, EveToolPart } from "eve/react";
 import { useEveAgent } from "eve/react";
 
 const STORAGE_KEY = "freedom-agent-chat:v1";
@@ -72,6 +74,145 @@ export default function Home() {
       initialWarning={loadWarning}
     />
   );
+}
+
+
+type InteractionAnswer = {
+  readonly interactionId: string;
+  readonly optionId?: string;
+  readonly text?: string;
+};
+
+function MessagePart({
+  part,
+  disabled,
+  onRespond,
+}: {
+  readonly part: EveMessagePart;
+  readonly disabled: boolean;
+  readonly onRespond: (responses: readonly InteractionAnswer[]) => Promise<void>;
+}) {
+  if (part.type === "text") return <p>{part.text}</p>;
+  // Deliberately do not expose model reasoning in the user-facing transcript.
+  if (part.type === "reasoning") return null;
+  if (part.type === "file") {
+    const file = part as typeof part & { filename?: string; mediaType?: string };
+    return <p className="attachment">Вложение: {file.filename ?? file.mediaType ?? "файл"}</p>;
+  }
+  if (part.type === "interaction") {
+    return <InteractionCard interaction={part} disabled={disabled} onRespond={onRespond} />;
+  }
+  if (part.type === "tool") {
+    const tool = part as EveToolPart;
+    return (
+      <div className="tool-part">
+        <details>
+          <summary>{tool.label ?? tool.name} · {toolStatusLabel(tool.state)}</summary>
+          {tool.state === "streaming" && tool.inputText ? <pre>{tool.inputText}</pre> : null}
+          {tool.input !== undefined ? <pre>{formatDetail(tool.input)}</pre> : null}
+          {tool.output !== undefined ? <pre>{formatDetail(tool.output)}</pre> : null}
+          {tool.error?.message ? <p className="error">{tool.error.message}</p> : null}
+        </details>
+        {tool.interaction ? (
+          <InteractionCard interaction={tool.interaction} disabled={disabled} onRespond={onRespond} />
+        ) : null}
+      </div>
+    );
+  }
+  return null;
+}
+
+function InteractionCard({
+  interaction,
+  disabled,
+  onRespond,
+}: {
+  readonly interaction: Interaction;
+  readonly disabled: boolean;
+  readonly onRespond: (responses: readonly InteractionAnswer[]) => Promise<void>;
+}) {
+  const [answer, setAnswer] = useState("");
+  const request = interaction.request;
+  const options = request.options ?? [];
+  const settled = interaction.status === "settled";
+  const canAnswer = !disabled && !settled && interaction.answer === undefined;
+
+  if (request.kind === "sign-in") {
+    const signIn = request.signIn;
+    return (
+      <div className="interaction-part">
+        <strong>Требуется подключение: {signIn?.displayName ?? signIn?.name ?? "сервис"}</strong>
+        <p>{settled ? interaction.reason : request.prompt}</p>
+        {!settled && signIn?.instructions ? <p>{signIn.instructions}</p> : null}
+        {!settled && signIn?.url ? <a href={signIn.url} target="_blank" rel="noreferrer">Открыть подключение</a> : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="interaction-part">
+      <strong>{request.prompt}</strong>
+      {settled ? (
+        <p>Запрос завершён: {interaction.outcome ?? "готово"}.</p>
+      ) : interaction.answer !== undefined ? (
+        <p role="status">Ответ отправлен. Ожидаем подтверждения…</p>
+      ) : (
+        <>
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              disabled={!canAnswer}
+              onClick={() => void onRespond([{ interactionId: interaction.interactionId, optionId: option.id }])}
+            >
+              {option.label}
+            </button>
+          ))}
+          {request.kind === "question" && (request.allowFreeform === true || options.length === 0) ? (
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const value = answer.trim();
+              if (value && canAnswer) {
+                void onRespond([{ interactionId: interaction.interactionId, text: value }]);
+                setAnswer("");
+              }
+            }}>
+              <input
+                value={answer}
+                onChange={(event) => setAnswer(event.currentTarget.value)}
+                placeholder="Ваш ответ"
+                disabled={!canAnswer}
+                aria-label="Ответ на вопрос агента"
+              />
+              <button type="submit" disabled={!canAnswer || !answer.trim()}>Ответить</button>
+            </form>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+function toolStatusLabel(state: EveToolPart["state"]): string {
+  switch (state) {
+    case "completed": return "готово";
+    case "failed": return "ошибка";
+    case "cancelled": return "отменено";
+    case "approval": return "ожидает подтверждения";
+    case "blocked": return "приостановлено";
+    case "running": return "выполняется";
+    case "requested":
+    case "streaming": return "подготовка";
+    case "rejected": return "отклонено";
+  }
+}
+
+function formatDetail(value: unknown): string {
+  try {
+    return JSON.stringify(value, null, 2) ?? String(value);
+  } catch {
+    return "Данные недоступны для отображения.";
+  }
 }
 
 function ChatWorkspace({
@@ -151,6 +292,17 @@ function ChatWorkspace({
 
   const errorText = agent.error?.message ?? clientError ?? persistenceError;
 
+  const respond = async (
+    responses: readonly { readonly interactionId: string; readonly optionId?: string; readonly text?: string }[],
+  ) => {
+    try {
+      await agent.respond(responses);
+      setClientError(null);
+    } catch (error) {
+      setClientError(error instanceof Error ? error.message : "Не удалось отправить ответ.");
+    }
+  };
+
   return (
     <main className="page">
       <header className="topbar">
@@ -189,9 +341,14 @@ function ChatWorkspace({
                 <div className="message-label">
                   {message.role === "assistant" ? "FreeDom AI" : "Вы"}
                 </div>
-                {message.parts.map((part, index) =>
-                  part.type === "text" ? <p key={index}>{part.text}</p> : null,
-                )}
+                {message.parts.map((part, index) => (
+                  <MessagePart
+                    key={part.type === "tool" ? part.callId : part.type === "interaction" ? part.interactionId : `${part.type}:${index}`}
+                    part={part}
+                    disabled={agent.status === "resuming"}
+                    onRespond={respond}
+                  />
+                ))}
               </article>
             ))
           )}
