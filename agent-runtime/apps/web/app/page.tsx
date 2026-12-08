@@ -204,6 +204,7 @@ function toolStatusLabel(state: EveToolPart["state"]): string {
     case "requested":
     case "streaming": return "подготовка";
     case "rejected": return "отклонено";
+    default: return "в процессе";
   }
 }
 
