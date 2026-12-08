@@ -81,28 +81,6 @@ function ChatWorkspace({
   readonly initialConversation: SavedConversation | null;
   readonly initialWarning: string | null;
 }) {
-  const agent = useEveAgent({
-    initialEvents: initialConversation?.events ?? [],
-    initialSession: initialConversation?.session,
-    resume: Boolean(initialConversation),
-    onEvent(event) {
-      eventsRef.current = [...eventsRef.current, event];
-      persistConversation();
-    },
-    onSessionChange(session) {
-      if (!session) return;
-      sessionRef.current = session;
-      persistConversation();
-    },
-    onFinish(snapshot) {
-      sessionRef.current = snapshot.session;
-      eventsRef.current = [...snapshot.events];
-      persistConversation();
-    },
-    onError(error) {
-      setClientError(error.message);
-    },
-  });
   const [draft, setDraft] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
   const [persistenceError, setPersistenceError] = useState<string | null>(null);
@@ -130,6 +108,29 @@ function ChatWorkspace({
     }
   }, []);
 
+  const agent = useEveAgent({
+    initialEvents: initialConversation?.events ?? [],
+    initialSession: initialConversation?.session,
+    resume: Boolean(initialConversation),
+    onEvent(event) {
+      eventsRef.current = [...eventsRef.current, event];
+      persistConversation();
+    },
+    onSessionChange(session) {
+      if (!session) return;
+      sessionRef.current = session;
+      persistConversation();
+    },
+    onFinish(snapshot) {
+      sessionRef.current = snapshot.session;
+      eventsRef.current = [...snapshot.events];
+      persistConversation();
+    },
+    onError(error) {
+      setClientError(error.message);
+    },
+  });
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = draft.trim();
@@ -141,7 +142,9 @@ function ChatWorkspace({
       setDraft("");
     } catch (error) {
       setClientError(
-        error instanceof Error ? error.message : "Не удалось отправить сообщение. Текст сохранён в поле ввода.",
+        error instanceof Error
+          ? error.message
+          : "Не удалось отправить сообщение. Текст сохранён в поле ввода.",
       );
     }
   };
@@ -194,7 +197,7 @@ function ChatWorkspace({
           )}
         </div>
 
-        {loadWarning ? <p className="error" role="status">{loadWarning}</p> : null}
+        {initialWarning ? <p className="error" role="status">{initialWarning}</p> : null}
         {errorText ? <p className="error" role="alert">{errorText}</p> : null}
 
         <form className="composer" onSubmit={submit}>
@@ -219,7 +222,11 @@ function ChatWorkspace({
                   Остановить
                 </button>
               ) : null}
-              <button className="send" type="submit" disabled={!draft.trim() || agent.status === "resuming"}>
+              <button
+                className="send"
+                type="submit"
+                disabled={!draft.trim() || agent.status === "resuming"}
+              >
                 Отправить
               </button>
             </div>
