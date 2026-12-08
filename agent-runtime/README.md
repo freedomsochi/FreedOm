@@ -39,10 +39,11 @@ Web Chat сохраняет состояние Eve-сессии и поток с
 - Repository: `freedomsochi/FreedOm`.
 - Root Directory: `agent-runtime`.
 - Node.js: 24.x.
-- Текущая рабочая ветка: `freedom-autonomy-v2-2026-11-15`.
-- Текущий commit SHA следует смотреть в заголовке этой ветки GitHub, чтобы документация не содержала устаревающий hash.
-- GitHub API вернул `protected: false` для ветки `main` при аудите 2026-11-15. Включение branch protection — отдельное действие владельца; пока нельзя считать запрет прямых записей в `main` технически enforced.
-- Последняя попытка создать Preview deployment была отклонена с `402 payment_required` из-за дневного лимита деплоев. Текущий коммит ещё не подтверждён сборкой и Preview.
+- Отдельная ветка текущей задачи восстановления Web Chat: `fix/agent-chat-resume-errors`.
+- Последний подтверждённый Preview commit: `e2c453a3c9eccfb997e9a228d1956e6a7c18f5f7`.
+- Preview deployment: `https://freedom-agents-oagve8rsm-sergeyogorodnik19-3325s-projects.vercel.app` — статус `READY`; Next.js compilation, TypeScript и Eve/Nitro server build завершились успешно.
+- Доступ к Preview через браузер и end-to-end проверка восстановления ещё не подтверждены; успешная сборка не считается доказательством runtime-работоспособности.
+- GitHub API ранее вернул `protected: false` для ветки `main` при аудите 2026-11-15. Включение branch protection — отдельное действие владельца; пока нельзя считать запрет прямых записей в `main` технически enforced.
 - Web Chat и Eve API должны оставаться на одном защищённом Vercel URL.
 
 Публичный проект `freed-om` и его Production не изменяются. Не отключать Vercel Deployment Protection и не добавлять неприкрытый custom domain: текущий канал Eve использует `none()` за этой edge-защитой.
