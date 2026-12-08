@@ -113,8 +113,8 @@ function ChatWorkspace({
     initialSession: initialConversation?.session,
     resume: Boolean(initialConversation),
     onEvent(event) {
+      // Collect events in memory; persist only after Eve advances its committed cursor.
       eventsRef.current = [...eventsRef.current, event];
-      persistConversation();
     },
     onSessionChange(session) {
       if (!session) return;
