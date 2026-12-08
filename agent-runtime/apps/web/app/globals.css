@@ -47,6 +47,29 @@ h1 { margin: 14px 0; font-size: clamp(32px, 6vw, 54px); line-height: 1.06; lette
 .message.user { align-self: flex-end; background: rgba(226, 236, 223, .88); }
 .message.assistant { align-self: flex-start; background: rgba(255,255,255,.82); }
 .error { margin: 0 24px 14px; color: #a33d32; font-size: 13px; }
+.tool-part, .interaction-part, .attachment {
+  margin-top: 9px; border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; background: rgba(235, 241, 232, .62); font-size: 13px;
+}
+.tool-part summary { color: var(--green-dark); cursor: pointer; font-weight: 650; }
+.tool-part pre {
+  max-height: 220px; overflow: auto; margin: 8px 0 0; padding: 9px;
+  border-radius: 8px; background: rgba(255,255,255,.72); font-size: 11px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.interaction-part { display: grid; gap: 8px; }
+.interaction-part strong { color: var(--green-dark); }
+.interaction-part p { margin: 0; color: var(--muted); }
+.interaction-part button {
+  width: fit-content; border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 12px; color: var(--green-dark); background: white; font-size: 12px;
+}
+.interaction-part button:disabled { cursor: not-allowed; opacity: .5; }
+.interaction-part form { display: flex; flex-wrap: wrap; gap: 8px; }
+.interaction-part input {
+  min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 9px;
+  padding: 8px 10px; color: var(--ink); background: white; font: inherit;
+}
 .composer { border-top: 1px solid var(--line); padding: 16px; background: rgba(250, 251, 247, .72); }
 .composer textarea {
   display: block; width: 100%; min-height: 112px; resize: vertical; border: 0; outline: 0;
