@@ -1,6 +1,6 @@
 # FreeDom Agents — setup status
 
-Updated: 2026-11-15
+Updated: 2026-12-08
 
 ## Runtime and deployment
 
@@ -9,10 +9,11 @@ Updated: 2026-11-15
 - Repository: `freedomsochi/FreedOm`.
 - Root directory: `agent-runtime`.
 - Node.js project setting: `24.x`.
-- Active audit/integration branch: `freedom-autonomy-v2-2026-11-15`.
-- Provider code commit during this audit: `f0f7d2425ce104f9709a96011b55f451f48bc595`; subsequent commits update audit documentation and GitHub tool permissions.
-- Preview deployment for the latest branch commit is not confirmed. A previous deployment creation attempt was rejected with Vercel `402 payment_required` because the daily deployment limit had been reached.
-- Older READY deployment records refer to earlier commits and do not validate the current Yandex provider or six-agent configuration.
+- Active Web Chat recovery branch: `fix/agent-chat-resume-errors`.
+- Current branch tip at this update: `f4dc54b059010e553ec91f03f92e9bb54a7e7d0f`.
+- Preview deployment for that exact commit: `dpl_EHc4hVmVJhgZMZ4Vy69aKZ5jmSWX`, `READY` — `https://freedom-agents-la2fv1ngx-sergeyogorodnik19-3325s-projects.vercel.app`.
+- Verified on this Preview: page route HTTP 200; `/eve/v1/health` HTTP 200 with `status: ready`; Vercel reports successful deployment state. Earlier build on the branch also reported Next.js compilation, TypeScript and Eve/Nitro server build successful.
+- Browser-side JavaScript hydration, localStorage restore, a live model response and specialist delegation have not been verified by the HTTP smoke checks.
 - Vercel SSO / Deployment Protection must remain enabled for deployment URLs.
 - GitHub API reported `protected: false` for `main` during this audit. Branch protection is not confirmed; the owner should enable PR-required protection and prevent force-push/deletion before relying on GitHub to enforce the no-main-write rule.
 - Public FreeDom project `freed-om` and its Production deployment have not been changed.
@@ -55,20 +56,20 @@ Updated: 2026-11-15
 
 ## What is not yet verified
 
-1. Eve build and Next.js build for the latest branch commit.
-2. Actual Yandex API response using the Preview secret values.
-3. Runtime streaming and function calling through the AI SDK/Eve adapter.
-4. Authenticated Web Chat session with the root coordinator.
+1. Actual Yandex API response using the Preview secret values.
+2. Runtime streaming and function calling through the AI SDK/Eve adapter.
+3. Authenticated Web Chat session with the root coordinator.
+4. Browser-side hydration and restoration of saved messages after reload.
 5. Actual GitHub repository read/write access through the configured connector.
 6. Live invocation and successful completion of all five specialists.
 7. Programmer write approval behavior and inability of read-only agents to write.
 8. Agent Runs observability.
-9. Browser/device testing of any site changes.
+9. End-to-end desktop and mobile browser testing.
 
 ## Next steps
 
-1. When Vercel's deployment quota permits, deploy only this branch to the separate `freedom-agents` Preview project.
-2. Run the provider smoke test without exposing the secret key.
+1. In a real browser, authenticate to the Preview, send a harmless test prompt, reload, and confirm the same conversation restores and continues.
+2. Run the provider smoke test without exposing the secret key; resolve any Yandex scope error only from the actual response.
 3. Check Eve diagnostics and verify all five specialists are registered.
 4. Test a harmless coordinator delegation to each read-only specialist.
 5. Test a harmless programmer write only after confirming the approval prompt and target branch.
