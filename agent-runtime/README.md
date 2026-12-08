@@ -40,8 +40,9 @@ Web Chat сохраняет состояние Eve-сессии и поток с
 - Root Directory: `agent-runtime`.
 - Node.js: 24.x.
 - Отдельная ветка текущей задачи восстановления Web Chat: `fix/agent-chat-resume-errors`.
-- Последний подтверждённый Preview commit: `e2c453a3c9eccfb997e9a228d1956e6a7c18f5f7`.
-- Preview deployment: `https://freedom-agents-oagve8rsm-sergeyogorodnik19-3325s-projects.vercel.app` — статус `READY`; Next.js compilation, TypeScript и Eve/Nitro server build завершились успешно.
+- Последний независимо проверенный Preview перед этой документационной правкой: commit `06c7741a3828e250e4e0fb9f2a6fa7add96202a1`.
+- Preview deployment: `https://freedom-agents-omi8qf4yq-sergeyogorodnik19-3325s-projects.vercel.app` — статус `READY`; HTTP 200 для страницы и `/eve/v1/health`, Next.js compilation, TypeScript и Eve/Nitro server build завершились успешно.
+- Следующая документационная правка создаст новый Preview; поэтому этот URL и SHA — проверенная контрольная точка, а не постоянный адрес. Для актуального Preview использовать последний READY deployment ветки `fix/agent-chat-resume-errors` в Vercel.
 - Доступ к Preview через браузер и end-to-end проверка восстановления ещё не подтверждены; успешная сборка не считается доказательством runtime-работоспособности.
 - GitHub API ранее вернул `protected: false` для ветки `main` при аудите 2026-11-15. Включение branch protection — отдельное действие владельца; пока нельзя считать запрет прямых записей в `main` технически enforced.
 - Web Chat и Eve API должны оставаться на одном защищённом Vercel URL.
