@@ -10,9 +10,9 @@ Updated: 2026-12-08
 - Root directory: `agent-runtime`.
 - Node.js project setting: `24.x`.
 - Active Web Chat recovery branch: `fix/agent-chat-resume-errors`.
-- Current branch tip at this update: `f46b53d7ca4ffaedd1f5f1766eb48b0ab5ce7319`.
-- Latest Preview deployment: `dpl_CGeEvVzVsSXGrxAkQr5goJXQr8xU`, `READY` — `https://freedom-agents-it8op3jgg-sergeyogorodnik19-3325s-projects.vercel.app`.
-- Verified on this Preview: page route HTTP 200; `/eve/v1/health` HTTP 200 with `status: ready`; Vercel reports successful deployment state. Build logs confirm Next.js compilation, TypeScript and static page generation completed successfully.
+- Current branch tip at this update: `de06ee317c95a8bb66c879d2ddb7457bfb350a26`.
+- Latest Preview deployment: `dpl_GTsmguBrHJjwrM7ZjsjCJC5PfM1Q`, `READY` — `https://freedom-agents-ha9ynjej8-sergeyogorodnik19-3325s-projects.vercel.app`.
+- Verified on this Preview: page route HTTP 200; `/eve/v1/health` HTTP 200 with `status: ready`; Vercel reports successful deployment state. Build logs confirm Next.js compilation, TypeScript, static page generation, six Eve sandbox templates and Eve/Nitro server build completed successfully.
 - Latest chat UI adds tool activity cards, safe user-facing interaction prompts and answer submission, sign-in instructions/links, and mobile-friendly styles. These are build-verified, not yet browser-interaction-verified.
 - `/eve/v1/info` returns 403 to unauthenticated smoke checks because it is restricted to operator credentials; this access control is intentionally unchanged.
 - Browser-side JavaScript hydration, localStorage restore, a live model response and specialist delegation have not been verified by the HTTP smoke checks.
